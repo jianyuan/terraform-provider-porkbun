@@ -18,8 +18,6 @@ import (
 // domain must not carry other apex MX records; confirm_dns_changes is left at
 // its default so that the test fails rather than deleting them.
 func TestAccEmailForwardResource(t *testing.T) {
-	t.Parallel()
-
 	if !acctest.TestRunEmailForward {
 		t.Skip("PORKBUN_RUN_EMAIL_FORWARD is not set to 1; the sandbox does not support /email endpoints")
 	}
@@ -27,7 +25,7 @@ func TestAccEmailForwardResource(t *testing.T) {
 	rn := "porkbun_email_forward.test"
 	address := sdkacctest.RandomWithPrefix("tf")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{

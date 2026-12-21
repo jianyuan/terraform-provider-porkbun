@@ -13,8 +13,6 @@ import (
 )
 
 func TestAccDomainResource(t *testing.T) {
-	t.Parallel()
-
 	if !acctest.TestRunDomainRegistration {
 		t.Skip("PORKBUN_RUN_DOMAIN_REGISTRATION is not set to 1")
 	}
@@ -22,7 +20,7 @@ func TestAccDomainResource(t *testing.T) {
 	rn := "porkbun_domain.test"
 	domain := acctest.RandomDomain()
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{

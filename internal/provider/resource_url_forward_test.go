@@ -14,12 +14,10 @@ import (
 )
 
 func TestAccURLForwardResource(t *testing.T) {
-	t.Parallel()
-
 	rn := "porkbun_url_forward.test"
 	subdomain := sdkacctest.RandomWithPrefix("tf")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{

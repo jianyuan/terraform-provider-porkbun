@@ -15,11 +15,9 @@ import (
 )
 
 func TestAccSSLBundleEphemeralResource(t *testing.T) {
-	t.Parallel()
-
 	rn := "echo.test"
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck: func() { acctest.PreCheck(t) },
 		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
 			tfversion.SkipBelow(tfversion.Version1_10_0),

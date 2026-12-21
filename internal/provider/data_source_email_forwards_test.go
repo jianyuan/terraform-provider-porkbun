@@ -12,8 +12,6 @@ import (
 )
 
 func TestAccEmailForwardsDataSource(t *testing.T) {
-	t.Parallel()
-
 	if !acctest.TestRunEmailForward {
 		t.Skip("PORKBUN_RUN_EMAIL_FORWARD is not set to 1; the sandbox does not support /email endpoints")
 	}
@@ -21,7 +19,7 @@ func TestAccEmailForwardsDataSource(t *testing.T) {
 	rn := "data.porkbun_email_forwards.test"
 	address := sdkacctest.RandomWithPrefix("tf")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{

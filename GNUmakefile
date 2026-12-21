@@ -1,6 +1,7 @@
-GO_VER        ?= go
-SWEEP         ?= all
-SWEEP_TIMEOUT ?= 360m
+GO_VER           ?= go
+SWEEP            ?= all
+SWEEP_TIMEOUT    ?= 360m
+TESTACC_PARALLEL ?= 8
 
 .DEFAULT_GOAL := help
 
@@ -27,7 +28,7 @@ generate: ## Generate code and documentation
 
 .PHONY: testacc
 testacc: ## Run acceptance tests
-	TF_ACC=1 $(GO_VER) tool gotestsum --format testname -- ./... $(TESTARGS) -timeout 120m
+	TF_ACC=1 $(GO_VER) tool gotestsum --format testname -- ./... -parallel=$(TESTACC_PARALLEL) $(TESTARGS) -timeout 120m
 
 .PHONY: sweep
 sweep: ## Run sweepers
