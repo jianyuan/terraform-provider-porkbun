@@ -14,12 +14,10 @@ import (
 )
 
 func TestAccDnsRecordsDataSource(t *testing.T) {
-	t.Parallel()
-
 	rn := "data.porkbun_dns_records.test"
 	content := sdkacctest.RandomWithPrefix("tf")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
@@ -43,12 +41,10 @@ func TestAccDnsRecordsDataSource(t *testing.T) {
 }
 
 func TestAccDnsRecordsDataSource_filterByType(t *testing.T) {
-	t.Parallel()
-
 	rn := "data.porkbun_dns_records.test"
 	content := sdkacctest.RandomWithPrefix("tf")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
@@ -82,13 +78,11 @@ func TestAccDnsRecordsDataSource_filterByType(t *testing.T) {
 }
 
 func TestAccDnsRecordsDataSource_filterByTypeAndSubdomain(t *testing.T) {
-	t.Parallel()
-
 	rn := "data.porkbun_dns_records.test"
 	content := sdkacctest.RandomWithPrefix("tf")
 	subdomain := sdkacctest.RandomWithPrefix("tf")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
@@ -124,12 +118,10 @@ func TestAccDnsRecordsDataSource_filterByTypeAndSubdomain(t *testing.T) {
 }
 
 func TestAccDnsRecordsDataSource_validation(t *testing.T) {
-	t.Parallel()
-
 	content := sdkacctest.RandomWithPrefix("tf")
 	subdomain := sdkacctest.RandomWithPrefix("tf")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{

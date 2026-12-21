@@ -12,11 +12,9 @@ import (
 )
 
 func TestAccWebhookResource(t *testing.T) {
-	t.Parallel()
-
 	rn := "porkbun_webhook.test"
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
@@ -55,11 +53,9 @@ resource "porkbun_webhook" "test" {
 }
 
 func TestAccWebhookResource_createDisabled(t *testing.T) {
-	t.Parallel()
-
 	rn := "porkbun_webhook.test"
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{

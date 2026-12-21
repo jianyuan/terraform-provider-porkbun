@@ -21,8 +21,6 @@ import (
 )
 
 func TestAccDnssecRecordResource(t *testing.T) {
-	t.Parallel()
-
 	rn := "porkbun_dnssec_record.test"
 
 	flags := uint16(257) // 257 = KSK (Key Signing Key)
@@ -47,7 +45,7 @@ func TestAccDnssecRecordResource(t *testing.T) {
 	ed25519PubKeyBytes := []byte(ed25519PubKey)
 	dsData2 := generateDSData(acctest.TestDomain, flags, protocol, uint8(15), ed25519PubKeyBytes)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{

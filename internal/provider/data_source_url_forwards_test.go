@@ -13,14 +13,12 @@ import (
 )
 
 func TestAccURLForwardsDataSource(t *testing.T) {
-	t.Parallel()
-
 	rn := "data.porkbun_url_forwards.test"
 	// Use a unique subdomain so this test does not collide with other tests that
 	// create forwards on the shared test domain in parallel.
 	subdomain := sdkacctest.RandomWithPrefix("tf")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
