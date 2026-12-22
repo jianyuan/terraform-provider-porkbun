@@ -158,27 +158,13 @@ func (r *DomainResource) quote(ctx context.Context, domain string) (cents int64,
 		return
 	}
 
-	rat := new(big.Rat)
-	_, ok := rat.SetString(*quoted.Price)
-	if !ok {
+	yearly, err := usdToCents(*quoted.Price)
+	if err != nil {
 		diags.AddError(
 			"Client error",
 			fmt.Sprintf("The API quoted %q for %s, which is not a price.", *quoted.Price, domain),
 		)
 		return
-	}
-
-	// Multiply by 100 to convert to cents
-	hundred := big.NewRat(100, 1)
-	rat.Mul(rat, hundred)
-
-	centsBig := new(big.Int).Div(rat.Num(), rat.Denom())
-	if !centsBig.IsInt64() {
-		diags.AddError(
-			"Client error",
-			fmt.Sprintf("The API quoted %q for %s, which is not a price.", *quoted.Price, domain),
-		)
-		return 0, diags
 	}
 
 	// Optionally, multiply by the minimum duration
@@ -187,7 +173,7 @@ func (r *DomainResource) quote(ctx context.Context, domain string) (cents int64,
 		years = *quoted.MinDuration
 	}
 
-	centsBig.Mul(centsBig, big.NewInt(years))
+	centsBig := new(big.Int).Mul(big.NewInt(yearly), big.NewInt(years))
 	if !centsBig.IsInt64() {
 		diags.AddError(
 			"Client error",
