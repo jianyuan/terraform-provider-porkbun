@@ -22,11 +22,17 @@ import (
 )
 
 type WebhookResourceModel struct {
-	Id      types.String                  `tfsdk:"id"`
-	Url     types.String                  `tfsdk:"url"`
-	Events  supertypes.SetValueOf[string] `tfsdk:"events"`
-	Enabled types.Bool                    `tfsdk:"enabled"`
-	Secret  types.String                  `tfsdk:"secret"`
+	Id            types.String                  `tfsdk:"id"`
+	Url           types.String                  `tfsdk:"url"`
+	Events        supertypes.SetValueOf[string] `tfsdk:"events"`
+	Enabled       types.Bool                    `tfsdk:"enabled"`
+	Secret        types.String                  `tfsdk:"secret"`
+	SecretVersion types.String                  `tfsdk:"secret_version"`
+}
+
+// rotatesSecret reports whether moving from the prior state to m rotates the signing secret.
+func (m *WebhookResourceModel) rotatesSecret(prior WebhookResourceModel) bool {
+	return !m.SecretVersion.IsNull() && !m.SecretVersion.Equal(prior.SecretVersion)
 }
 
 func (m *WebhookResourceModel) FromAPI(ctx context.Context, data apiclient.WebhookEndpoint) (diags diag.Diagnostics) {
@@ -54,6 +60,7 @@ func NewWebhookResource() resource.Resource {
 var _ resource.Resource = &WebhookResource{}
 var _ resource.ResourceWithConfigure = &WebhookResource{}
 var _ resource.ResourceWithImportState = &WebhookResource{}
+var _ resource.ResourceWithModifyPlan = &WebhookResource{}
 
 type WebhookResource struct {
 	baseResource
@@ -100,8 +107,34 @@ func (r *WebhookResource) Schema(ctx context.Context, req resource.SchemaRequest
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
+			"secret_version": schema.StringAttribute{
+				MarkdownDescription: "Any value; changing it rotates `secret` in place. Porkbun signs deliveries with the new secret immediately and the old one cannot be restored, so update your verifier at the same time. " +
+					"Setting this on an existing or imported webhook that has none also rotates the secret. Removing it does not.",
+				Optional: true,
+			},
 		},
 	}, fwschema.DefaultSteps()...)
+}
+
+// ModifyPlan marks the secret as unknown when it is about to be rotated, so that
+// the plan shows the change and dependent resources pick up the new value.
+func (r *WebhookResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	// Nothing to rotate on create or destroy.
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
+
+	var plan, state WebhookResourceModel
+
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	if plan.rotatesSecret(state) {
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("secret"), types.StringUnknown())...)
+	}
 }
 
 func (r *WebhookResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -183,16 +216,28 @@ func (r *WebhookResource) Read(ctx context.Context, req resource.ReadRequest, re
 }
 
 func (r *WebhookResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data WebhookResourceModel
+	var data, state WebhookResourceModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	// The planned secret may be unknown; start from the current one.
+	data.Secret = state.Secret
+
 	resp.Diagnostics.Append(r.update(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
 		return
+	}
+
+	// Rotate last: nothing after it can fail and lose the new secret.
+	if data.rotatesSecret(state) {
+		resp.Diagnostics.Append(r.rotateSecret(ctx, &data)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -222,6 +267,26 @@ func (r *WebhookResource) update(ctx context.Context, data *WebhookResourceModel
 		return
 	} else if !apiclient.IsOK(httpResp) || httpResp.JSON200.Endpoint == nil {
 		diags.Append(fwdiag.NewClientUpdateHTTPResponseError(httpResp))
+		return
+	}
+
+	diags.Append(data.FromAPI(ctx, *httpResp.JSON200.Endpoint)...)
+	return
+}
+
+func (r *WebhookResource) rotateSecret(ctx context.Context, data *WebhookResourceModel) (diags diag.Diagnostics) {
+	id, d := webhookID(data.Id)
+	diags.Append(d...)
+	if diags.HasError() {
+		return
+	}
+
+	httpResp, err := r.client.WebhookRotateSecretWithResponse(ctx, nil, apiclient.WebhookRotateSecretJSONRequestBody{Id: id})
+	if err != nil {
+		diags.Append(fwdiag.NewClientError("rotate secret", err))
+		return
+	} else if !apiclient.IsOK(httpResp) || httpResp.JSON200.Endpoint == nil || httpResp.JSON200.Endpoint.Secret == nil {
+		diags.Append(fwdiag.NewClientHTTPResponseError("rotate secret", httpResp))
 		return
 	}
 
