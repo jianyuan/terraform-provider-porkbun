@@ -150,6 +150,7 @@ func (p *PorkbunProvider) DataSources(ctx context.Context) []func() datasource.D
 		NewGlueRecordsDataSource,
 		NewEmailForwardsDataSource,
 		NewURLForwardsDataSource,
+		NewWebhookEventTypesDataSource,
 	}
 }
 
