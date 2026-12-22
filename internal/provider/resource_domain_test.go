@@ -2,6 +2,8 @@ package provider
 
 import (
 	"fmt"
+	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -46,6 +48,23 @@ func TestAccDomainResource(t *testing.T) {
 				ImportStateVerify:                    true,
 				ImportStateVerifyIdentifierAttribute: "domain",
 				ImportStateVerifyIgnore:              []string{"cost", "order_id"},
+			},
+		},
+	})
+}
+
+// Domains above 1,000 USD are quoted with a thousands separator. max_cost stops
+// the apply before anything is registered, so this needs no opt-in.
+func TestAccDomainResource_expensiveQuote(t *testing.T) {
+	domain := strings.TrimSuffix(acctest.RandomDomain(), ".com") + ".cars"
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:      testAccDomainResourceConfig(domain, `max_cost = 1`),
+				ExpectError: regexp.MustCompile(`costs\s+[0-9]{6,}\s+US\s+cents,\s+above\s+the\s+1\s+permitted`),
 			},
 		},
 	})
