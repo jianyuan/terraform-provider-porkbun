@@ -2,7 +2,9 @@ package provider
 
 import (
 	"context"
+	"flag"
 	"fmt"
+	"os"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
@@ -20,8 +22,13 @@ var testAccProtoV6ProviderFactories = map[string]func() (tfprotov6.ProviderServe
 }
 
 func TestMain(m *testing.M) {
-	if err := acctest.Setup(context.Background()); err != nil {
-		panic(fmt.Sprintf("Error setting up acceptance tests: %s", err))
+	flag.Parse()
+
+	// Unit tests run without credentials. Sweepers need the client but do not set TF_ACC.
+	if os.Getenv("TF_ACC") != "" || flag.Lookup("sweep").Value.String() != "" {
+		if err := acctest.Setup(context.Background()); err != nil {
+			panic(fmt.Sprintf("Error setting up acceptance tests: %s", err))
+		}
 	}
 
 	resource.TestMain(m)
