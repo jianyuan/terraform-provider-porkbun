@@ -31,24 +31,22 @@ var (
 	SharedClient *apiclient.ClientWithResponses
 )
 
-func init() {
-	if TestBaseUrl == "" {
-		TestBaseUrl = defaultBaseUrl
-	}
-
-	if TestApiKey == "" || !strings.HasPrefix(TestApiKey, sandboxApiKeyPrefix) {
-		panic("PORKBUN_API_KEY must start with 'pk1_sb_' to use the sandbox API")
-	}
-
-	if TestSecretKey == "" || !strings.HasPrefix(TestSecretKey, sandboxSecretKeyPrefix) {
-		panic("PORKBUN_SECRET_KEY must start with 'sk1_sb_' to use the sandbox API")
-	}
-}
-
 func PreCheck(t *testing.T) {
 }
 
 func Setup(ctx context.Context) error {
+	if TestBaseUrl == "" {
+		TestBaseUrl = defaultBaseUrl
+	}
+
+	if !strings.HasPrefix(TestApiKey, sandboxApiKeyPrefix) {
+		return fmt.Errorf("PORKBUN_API_KEY must start with '%s' to use the sandbox API", sandboxApiKeyPrefix)
+	}
+
+	if !strings.HasPrefix(TestSecretKey, sandboxSecretKeyPrefix) {
+		return fmt.Errorf("PORKBUN_SECRET_KEY must start with '%s' to use the sandbox API", sandboxSecretKeyPrefix)
+	}
+
 	client, err := apiclient.New(TestBaseUrl, TestApiKey, TestSecretKey)
 	if err != nil {
 		return fmt.Errorf("failed to create Porkbun client: %w", err)
